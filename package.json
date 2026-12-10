@@ -1,0 +1,24 @@
+{
+  "name": "ai-indicator-monitor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "NODE_OPTIONS='--disable-warning=ExperimentalWarning' tsx src/server.ts",
+    "refresh": "NODE_OPTIONS='--disable-warning=ExperimentalWarning' tsx src/cli.ts",
+    "test": "NODE_OPTIONS='--disable-warning=ExperimentalWarning' tsx --test test/*.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "fflate": "^0.8.2",
+    "node-cron": "^4.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "tsx": "^4.20.3",
+    "typescript": "^5.8.3"
+  }
+}
