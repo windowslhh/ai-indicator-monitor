@@ -2,6 +2,15 @@ const app = document.querySelector("#app");
 let payload = null;
 let filter = "all";
 
+function isStatic() {
+  return Boolean(payload && payload.static);
+}
+
+function formatSnapshot(iso) {
+  if (!iso) return "未知时间";
+  return new Date(iso).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hourCycle: "h23" });
+}
+
 function esc(value) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -41,7 +50,7 @@ function cardHtml(card) {
       ? `<p class="delta">上期 ${esc(card.previous.asOfLabel)}：${esc(card.previous.display)}</p>`
       : `<p class="delta">没有更早的读数</p>`;
   const review = card.needsReview
-    ? `<p class="banner">来源页面有变化，下面的数字还没改。<button type="button" data-ack="${esc(card.id)}">确认数值不用改</button></p>`
+    ? `<p class="banner">来源页面有变化，下面的数字还没改。${isStatic() ? "确认或改数需要在可刷新的监测站里做。" : `<button type="button" data-ack="${esc(card.id)}">确认数值不用改</button>`}</p>`
     : "";
   const stale = card.stale ? `<p class="banner bad">最近一次自动核查没有成功。下面仍是上次核实的数值，没有用估计值填补。</p>` : "";
   const value = latest ? esc(latest.display) : "尚无读数";
@@ -77,7 +86,7 @@ function cardHtml(card) {
     ${stale}${review}
     <div class="links">
       ${card.sourceUrl ? `<a href="${esc(card.sourceUrl)}" target="_blank" rel="noreferrer">${esc(card.sourceName)}</a>` : `<span>${esc(card.sourceName)}</span>`}
-      ${card.allowManual ? `<button type="button" data-entry="${esc(card.id)}">录入新读数</button>` : `<span>由分项加总</span>`}
+      ${!isStatic() && card.allowManual ? `<button type="button" data-entry="${esc(card.id)}">录入新读数</button>` : isStatic() ? "" : `<span>由分项加总</span>`}
     </div>
     <p class="check">${card.check ? `最近核查 ${esc(card.check.checkedAtLabel)}：${esc(card.check.message)}` : "还没有跑过自动核查。"}</p>
     ${latest?.note ? `<p class="check">备注：${esc(latest.note)}</p>` : ""}
@@ -110,18 +119,22 @@ function paint() {
   const finished = payload.lastRefresh?.finished_at
     ? new Date(payload.lastRefresh.finished_at).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hourCycle: "h23" })
     : "还没有";
+  const snapshotLabel = formatSnapshot(payload.snapshotAt);
+  const lede = isStatic()
+    ? `这是 ${snapshotLabel}（北京时间）生成的离线快照。数字、判断和历史都嵌在这个文件里，打开时不访问网络，也不能刷新或录入。判断写在每张卡片上，供研究参考，不是买卖建议。`
+    : "跟踪简报第五节那张表里的十类指标。能从 SEC 和人口普查局读到的会自动更新；其余来源只检查页面有没有变，新数字要人工录入。拉不到的不估计。判断写在每张卡片上，供研究参考，不是买卖建议。";
   app.innerHTML = `<header class="mast">
       <div class="wrap mast-row">
         <div>
-          <p class="kicker">观察指标 · 2026-12-10 研究简报</p>
+          <p class="kicker">观察指标 · 2026-12-10 研究简报${isStatic() ? " · 离线快照" : ""}</p>
           <h1>AI 行业观察指标监测台</h1>
-          <p class="lede">跟踪简报第五节那张表里的十类指标。能从 SEC 和人口普查局读到的会自动更新；其余来源只检查页面有没有变，新数字要人工录入。拉不到的不估计。判断写在每张卡片上，供研究参考，不是买卖建议。</p>
+          <p class="lede">${lede}</p>
         </div>
         <div class="seal" aria-hidden="true">观</div>
       </div>
       <div class="wrap toolbar">
-        <button class="primary" id="refresh" type="button">立即刷新</button>
-        <span class="meta" id="refresh-state">定时：${esc(payload.schedule)} · 上次完成：${esc(finished)}</span>
+        ${isStatic() ? "" : `<button class="primary" id="refresh" type="button">立即刷新</button>`}
+        <span class="meta" id="refresh-state">${isStatic() ? `快照时间：${esc(snapshotLabel)}（北京时间） · 此文件不连服务器` : `定时：${esc(payload.schedule)} · 上次完成：${esc(finished)}`}</span>
       </div>
     </header>
     <main class="wrap">
@@ -144,7 +157,7 @@ function paint() {
       </div>
       <nav class="jump">${cats}</nav>
       ${sections}
-      <section class="entry" id="entry">
+      ${isStatic() ? "" : `<section class="entry" id="entry">
         <h2>录入一条新读数</h2>
         <p class="hint">只用于页面监测和需要人工补数的指标。金额用亿美元，百分比直接填百分数。来源名称必填，这样以后能看出数是谁记的。</p>
         <form class="form" id="entry-form">
@@ -167,16 +180,20 @@ function paint() {
           <button class="primary" type="submit">保存读数</button>
           <p id="form-msg" class="hint"></p>
         </form>
-      </section>
-      <p class="foot">监测信号只描述公开读数相对既定规则的方向，不构成任何买卖建议。数据文件在服务器的 data 目录，刷新记录可以追溯。</p>
+      </section>`}
+      <p class="foot">${isStatic()
+        ? "这是嵌在本文件里的一次快照。监测信号只描述公开读数相对既定规则的方向，不构成任何买卖建议。要换成更新的数，请在监测站里刷新数据库后重新导出。"
+        : "监测信号只描述公开读数相对既定规则的方向，不构成任何买卖建议。数据文件在服务器的 data 目录，刷新记录可以追溯。"}</p>
     </main>`;
   bind();
-  renderDynamic();
+  if (!isStatic()) renderDynamic();
   applyFilter();
 }
 
 function selectedIndicator() {
-  const id = document.querySelector("#indicatorId").value;
+  const picker = document.querySelector("#indicatorId");
+  if (!picker) return null;
+  const id = picker.value;
   for (const category of payload.categories) {
     const found = category.indicators.find((item) => item.id === id);
     if (found) return found;
@@ -219,7 +236,8 @@ function applyFilter() {
 }
 
 function bind() {
-  document.querySelector("#refresh").addEventListener("click", async () => {
+  const refresh = document.querySelector("#refresh");
+  if (refresh) refresh.addEventListener("click", async () => {
     const button = document.querySelector("#refresh");
     const state = document.querySelector("#refresh-state");
     button.disabled = true;
@@ -242,7 +260,8 @@ function bind() {
     });
   }
   document.querySelector("#q").addEventListener("input", applyFilter);
-  document.querySelector("#indicatorId").addEventListener("change", renderDynamic);
+  const indicatorPicker = document.querySelector("#indicatorId");
+  if (indicatorPicker) indicatorPicker.addEventListener("change", renderDynamic);
   for (const button of document.querySelectorAll("[data-entry]")) {
     button.addEventListener("click", () => {
       document.querySelector("#indicatorId").value = button.dataset.entry;
@@ -256,7 +275,8 @@ function bind() {
       await load();
     });
   }
-  document.querySelector("#entry-form").addEventListener("submit", async (event) => {
+  const entryForm = document.querySelector("#entry-form");
+  if (entryForm) entryForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
     const data = Object.fromEntries(new FormData(form).entries());
@@ -282,6 +302,11 @@ function bind() {
 }
 
 async function load() {
+  if (window.__DASHBOARD_SNAPSHOT__) {
+    payload = window.__DASHBOARD_SNAPSHOT__;
+    paint();
+    return;
+  }
   const response = await fetch("/api/dashboard");
   if (!response.ok) throw new Error("看板没有读出来");
   payload = await response.json();

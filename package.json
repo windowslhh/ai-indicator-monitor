@@ -9,6 +9,7 @@
   "scripts": {
     "start": "NODE_OPTIONS='--disable-warning=ExperimentalWarning' tsx src/server.ts",
     "refresh": "NODE_OPTIONS='--disable-warning=ExperimentalWarning' tsx src/cli.ts",
+    "export-static": "NODE_OPTIONS='--disable-warning=ExperimentalWarning' tsx src/export-static.ts",
     "test": "NODE_OPTIONS='--disable-warning=ExperimentalWarning' tsx --test test/*.ts",
     "typecheck": "tsc --noEmit"
   },

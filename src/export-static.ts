@@ -1,0 +1,20 @@
+import fs from "node:fs";
+import path from "node:path";
+import { buildDashboard } from "./dashboard.js";
+import { openDb } from "./db.js";
+import { renderStaticHtml } from "./static-page.js";
+
+const root = process.cwd();
+const db = openDb();
+const dashboard = buildDashboard(db);
+const snapshotAt = new Date().toISOString();
+const payload = { ...dashboard, static: true as const, snapshotAt };
+const css = fs.readFileSync(path.join(root, "public", "styles.css"), "utf8");
+const js = fs.readFileSync(path.join(root, "public", "app.js"), "utf8");
+const html = renderStaticHtml(payload, css, js);
+const outDir = path.join(root, "dist-static");
+fs.mkdirSync(outDir, { recursive: true });
+const outFile = path.join(outDir, "index.html");
+fs.writeFileSync(outFile, html);
+const indicators = payload.categories.reduce((sum, category) => sum + category.indicators.length, 0);
+console.log(`已写出 ${outFile}（${indicators} 项指标，${html.length} 字节，快照 ${snapshotAt}）`);

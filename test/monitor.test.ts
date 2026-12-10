@@ -13,6 +13,7 @@ import { formatYiUsd } from "../src/format.js";
 import { RULES, judge, type ReadingView } from "../src/judgments.js";
 import { saveManual } from "../src/manual.js";
 import { pageFingerprint } from "../src/pages.js";
+import { embedJson, renderStaticHtml } from "../src/static-page.js";
 import { secIndicatorIds } from "../src/sec-map.js";
 
 function fact(partial: Partial<Fact> & Pick<Fact, "end" | "val">): Fact {
@@ -201,6 +202,34 @@ test("the official BTOS workbook yields the brief's 24.2% and a later reading", 
   assert.equal(latest?.asOf, "2026-11-15");
   assert.equal(latest?.value, 24.6);
   assert.match(latest?.question ?? "", /Artificial Intelligence/);
+});
+
+test("the static page embeds the dashboard and does not request the server", () => {
+  const html = renderStaticHtml(
+    {
+      static: true,
+      snapshotAt: "2026-12-10T03:15:00.000Z",
+      summary: "测试摘要，不是买卖建议。",
+      counts: { positive: 1, neutral: 0, negative: 0, insufficient: 0, stale: 0, review: 0 },
+      categories: [
+        {
+          id: "capex",
+          name: "资本开支",
+          watchFor: "指引是否下调",
+          indicators: [{ id: "capex_googl", name: "Alphabet 单季资本开支</script>" }],
+        },
+      ],
+    },
+    "body{color:#1c1915}",
+    "/* renderer */",
+  );
+  assert.match(html, /window\.__DASHBOARD_SNAPSHOT__/);
+  assert.match(html, /不是买卖建议/);
+  assert.doesNotMatch(html, /fonts\.googleapis\.com/);
+  assert.doesNotMatch(html, /<link /);
+  assert.doesNotMatch(html, /<\/script><script>/);
+  assert.match(html, /\\u003c\/script\\u003e/);
+  assert.equal(embedJson({ a: "a</script>" }).includes("</script>"), false);
 });
 
 test("page fingerprints ignore markup and stay stable", () => {

@@ -31,6 +31,19 @@ npm run refresh
 SEC_USER_AGENT="your-name your-email" npm run refresh
 ```
 
+## 离线快照
+
+监测站本身要开着进程才能打开。如果只想要一份随时能用浏览器打开的页面，在刷新之后导出一个不连服务器的 HTML：
+
+```bash
+npm run refresh
+npm run export-static
+```
+
+生成的文件是 `dist-static/index.html`。用浏览器直接打开它即可，不需要 `npm start`，打开时也不访问网络。筛选、搜索和每项指标的历史曲线都在文件里面。快照时间写在页头。刷新按钮和手工录入不会出现。来源链接仍然可以点，那是你自己打开出处，不是页面在后台取数。
+
+这份文件不会随数据库自动变。要换成新数，先再跑一次 `npm run refresh`，然后重新导出。`dist-static/` 不进版本库。
+
 测试和类型检查：
 
 ```bash
