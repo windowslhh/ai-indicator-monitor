@@ -57,7 +57,7 @@ npx tsc --noEmit
 
 工作流在 `.github/workflows/refresh-pages.yml`。它会在三种情况下运行：每天 23:30 UTC（北京时间 07:30）、在 Actions 页面手动运行，以及向 `main` 推送。定时任务只在默认分支（一般是 `main`）上生效，所以这个文件要在 `main` 上。
 
-每一轮做这些事：安装依赖并跑测试；先从 Actions 缓存恢复 `data/monitor.db`，缓存没有时再从 `data` 分支拿；两边都没有，就从简报基线起一个新库。然后 `npm run refresh`、`npm run export-static`，把数据库写回缓存，并提交到 `data` 分支当备份。`main` 上的 `data/` 仍然被 git 忽略。最后把 `dist-static/` 发布到 GitHub Pages。访问 SEC 时的 User-Agent 会带上这个 GitHub 仓库的地址。
+每一轮做这些事：安装依赖并跑测试；先从 Actions 缓存恢复 `data/monitor.db`，缓存没有时再从 `data` 分支拿；两边都没有，就从简报基线起一个新库。然后 `npm run refresh`、`npm run export-static`，把数据库写回缓存，并提交到 `data` 分支当备份。`main` 上的 `data/` 仍然被 git 忽略。最后把 `dist-static/` 发布到 GitHub Pages。访问 SEC 时的 User-Agent 只带联系邮箱，不带 GitHub 地址，否则 SEC 会返回 403。
 
 启用页面：
 

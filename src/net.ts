@@ -1,5 +1,5 @@
 export function userAgent(): string {
-  return process.env.SEC_USER_AGENT || "ai-indicator-monitor/1.0 (local research dashboard; contact=monitor@localhost)";
+  return process.env.SEC_USER_AGENT || "ai-indicator-monitor/1.0 (contact=13580476423@163.com)";
 }
 
 export async function fetchBuffer(url: string, timeoutMs = 60_000): Promise<{ status: number; body: Uint8Array; url: string }> {
