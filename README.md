@@ -53,7 +53,7 @@ npx tsc --noEmit
 
 ## 公开网页（GitHub Pages）
 
-计划把这份快照放到 GitHub 账号 windowslhh 上，用 GitHub Actions 每天自己更新。仓库接上 GitHub 之后，不需要再开着这台机器，也不需要 Cursor 或 Grok 参与。
+公开网站是 https://windowslhh.github.io/ai-indicator-monitor/ 。它由 GitHub Actions 里的 “Refresh and publish” 工作流每天北京时间 07:30 重新构建并发布。仓库接上之后，不需要再开着这台机器，也不需要 Cursor 或 Grok 参与。
 
 工作流在 `.github/workflows/refresh-pages.yml`。它会在三种情况下运行：每天 23:30 UTC（北京时间 07:30）、在 Actions 页面手动运行，以及向 `main` 推送。定时任务只在默认分支（一般是 `main`）上生效，所以这个文件要在 `main` 上。
 
@@ -66,7 +66,7 @@ npx tsc --noEmit
 3. Settings → Actions → General → Workflow permissions 选 **Read and write**，否则写不了 `data` 分支，也发布不了 Pages。
 4. 到 Actions 里打开 “Refresh and publish”，用 **Run workflow** 跑第一次。不必等到第二天早上。
 
-跑通之后，网站地址是 `https://<用户名>.github.io/<仓库名>/`。刷新失败（比如 SEC 暂时拒绝云服务器）时，这一轮仍会用已经有的库导出页面，站点不会空掉。缓存大约七天不用会被 GitHub 清掉；`data` 分支是更持久的那一份。
+刷新失败（比如 SEC 暂时拒绝云服务器）时，这一轮仍会用已经有的库导出页面，站点不会空掉。缓存大约七天不用会被 GitHub 清掉；`data` 分支是更持久的那一份。
 
 公开网址需要仓库是公开的。私有仓库的 Pages 通常只有自己能看，或者要付费计划。
 
