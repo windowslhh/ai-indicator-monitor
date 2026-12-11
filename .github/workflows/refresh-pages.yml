@@ -27,7 +27,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     env:
-      SEC_USER_AGENT: ai-indicator-monitor (https://github.com/${{ github.repository }}; GitHub Actions)
+      SEC_USER_AGENT: ai-indicator-monitor/1.0 (https://github.com/${{ github.repository }}; contact=windowslhh@users.noreply.github.com)
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -52,8 +52,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: data
-          key: monitor-data-${{ github.run_id }}
-          restore-keys: monitor-data-
+          key: monitor-sqlite-${{ github.run_id }}
+          restore-keys: monitor-sqlite-
 
       - name: Restore database from the data branch when the cache is empty
         run: |
@@ -86,7 +86,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: data
-          key: monitor-data-${{ github.run_id }}
+          key: monitor-sqlite-${{ github.run_id }}
 
       - name: Backup database on the data branch
         if: steps.export.outcome == 'success'
@@ -117,6 +117,8 @@ jobs:
       - name: Configure GitHub Pages
         if: steps.export.outcome == 'success'
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - name: Upload Pages artifact
         if: steps.export.outcome == 'success'
