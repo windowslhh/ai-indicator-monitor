@@ -230,3 +230,12 @@ export function lastRun(db: DatabaseSync): RunRow | null {
   const row = db.prepare(`SELECT * FROM refresh_runs ORDER BY id DESC LIMIT 1`).get() as RunRow | undefined;
   return row ?? null;
 }
+
+/** Fold the write-ahead log into the database file so a copy is a complete backup. */
+export function closeDb(db: DatabaseSync, dir = dataDir()): void {
+  db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+  db.close();
+  for (const suffix of ["-wal", "-shm"]) {
+    fs.rmSync(path.join(dir, `monitor.db${suffix}`), { force: true });
+  }
+}

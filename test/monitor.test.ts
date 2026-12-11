@@ -204,6 +204,25 @@ test("the official BTOS workbook yields the brief's 24.2% and a later reading", 
   assert.match(latest?.question ?? "", /Artificial Intelligence/);
 });
 
+test("a brand new database still exports the brief baselines", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aimon-empty-"));
+  const db = openDb(dir);
+  syncSeeds(db);
+  const dashboard = buildDashboard(db);
+  const html = renderStaticHtml(
+    { ...dashboard, static: true, snapshotAt: "2026-12-11T00:00:00.000Z" },
+    "body{}",
+    "/* renderer */",
+  );
+  const cards = dashboard.categories.flatMap((category) => category.indicators);
+  assert.equal(cards.length, indicators.length);
+  assert.equal(cards.find((card) => card.id === "btos_ai")?.latest?.display, "24.2%");
+  assert.equal(cards.find((card) => card.id === "capex_googl")?.latest, null);
+  assert.match(html, /24\.2%/);
+  assert.match(html, /不是买卖建议/);
+  db.close();
+});
+
 test("the static page embeds the dashboard and does not request the server", () => {
   const html = renderStaticHtml(
     {

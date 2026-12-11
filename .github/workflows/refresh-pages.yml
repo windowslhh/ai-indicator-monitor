@@ -1,0 +1,130 @@
+# Daily refresh of the indicator monitor, then publish the static snapshot to GitHub Pages.
+# Schedule is 23:30 UTC, which is 07:30 in Beijing. The workflow file must live on the
+# repository's default branch (main) for the schedule to run.
+name: Refresh and publish
+
+"on":
+  schedule:
+    - cron: "30 23 * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: refresh-pages
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      SEC_USER_AGENT: ai-indicator-monitor (https://github.com/${{ github.repository }}; GitHub Actions)
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: true
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: Restore database cache
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: monitor-data-${{ github.run_id }}
+          restore-keys: monitor-data-
+
+      - name: Restore database from the data branch when the cache is empty
+        run: |
+          set -euo pipefail
+          if [ -f data/monitor.db ]; then
+            echo "Using the database restored from the Actions cache."
+            exit 0
+          fi
+          git fetch origin data || true
+          if git cat-file -e origin/data:data/monitor.db 2>/dev/null; then
+            mkdir -p data
+            git show origin/data:data/monitor.db > data/monitor.db
+            echo "Restored data/monitor.db from the data branch."
+          else
+            echo "No cached database and no data branch. The app will seed the brief baselines."
+          fi
+
+      - name: Refresh indicators
+        id: refresh
+        continue-on-error: true
+        run: npm run refresh
+
+      - name: Export static site
+        id: export
+        if: steps.refresh.outcome == 'success' || steps.refresh.outcome == 'failure'
+        run: npm run export-static
+
+      - name: Save database cache
+        if: steps.export.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: monitor-data-${{ github.run_id }}
+
+      - name: Backup database on the data branch
+        if: steps.export.outcome == 'success'
+        run: |
+          set -euo pipefail
+          test -f data/monitor.db
+          cp data/monitor.db /tmp/monitor.db
+          rm -f data/monitor.db data/monitor.db-wal data/monitor.db-shm
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin data || true
+          if git rev-parse --verify origin/data >/dev/null 2>&1; then
+            git checkout -B data origin/data
+          else
+            git checkout --orphan data
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+          mkdir -p data
+          cp /tmp/monitor.db data/monitor.db
+          git add -f data/monitor.db
+          if git diff --cached --quiet; then
+            echo "Database is unchanged."
+          else
+            git commit -m "Backup monitor database"
+          fi
+          git push origin HEAD:data
+
+      - name: Configure GitHub Pages
+        if: steps.export.outcome == 'success'
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        if: steps.export.outcome == 'success'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist-static
+
+      - name: Deploy GitHub Pages
+        id: deployment
+        if: steps.export.outcome == 'success'
+        uses: actions/deploy-pages@v4

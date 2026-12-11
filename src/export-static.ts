@@ -1,11 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { buildDashboard } from "./dashboard.js";
-import { openDb } from "./db.js";
+import { closeDb, openDb, syncSeeds } from "./db.js";
 import { renderStaticHtml } from "./static-page.js";
 
 const root = process.cwd();
 const db = openDb();
+syncSeeds(db);
 const dashboard = buildDashboard(db);
 const snapshotAt = new Date().toISOString();
 const payload = { ...dashboard, static: true as const, snapshotAt };
@@ -16,5 +17,6 @@ const outDir = path.join(root, "dist-static");
 fs.mkdirSync(outDir, { recursive: true });
 const outFile = path.join(outDir, "index.html");
 fs.writeFileSync(outFile, html);
+closeDb(db);
 const indicators = payload.categories.reduce((sum, category) => sum + category.indicators.length, 0);
 console.log(`已写出 ${outFile}（${indicators} 项指标，${html.length} 字节，快照 ${snapshotAt}）`);

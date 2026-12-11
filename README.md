@@ -51,6 +51,25 @@ npm test
 npx tsc --noEmit
 ```
 
+## 公开网页（GitHub Pages）
+
+计划把这份快照放到 GitHub 账号 windowslhh 上，用 GitHub Actions 每天自己更新。仓库接上 GitHub 之后，不需要再开着这台机器，也不需要 Cursor 或 Grok 参与。
+
+工作流在 `.github/workflows/refresh-pages.yml`。它会在三种情况下运行：每天 23:30 UTC（北京时间 07:30）、在 Actions 页面手动运行，以及向 `main` 推送。定时任务只在默认分支（一般是 `main`）上生效，所以这个文件要在 `main` 上。
+
+每一轮做这些事：安装依赖并跑测试；先从 Actions 缓存恢复 `data/monitor.db`，缓存没有时再从 `data` 分支拿；两边都没有，就从简报基线起一个新库。然后 `npm run refresh`、`npm run export-static`，把数据库写回缓存，并提交到 `data` 分支当备份。`main` 上的 `data/` 仍然被 git 忽略。最后把 `dist-static/` 发布到 GitHub Pages。访问 SEC 时的 User-Agent 会带上这个 GitHub 仓库的地址。
+
+启用页面：
+
+1. 把这个项目推到 GitHub 的 `main`。
+2. 打开仓库的 Settings → Pages，Source 选 **GitHub Actions**。
+3. Settings → Actions → General → Workflow permissions 选 **Read and write**，否则写不了 `data` 分支，也发布不了 Pages。
+4. 到 Actions 里打开 “Refresh and publish”，用 **Run workflow** 跑第一次。不必等到第二天早上。
+
+跑通之后，网站地址是 `https://<用户名>.github.io/<仓库名>/`。刷新失败（比如 SEC 暂时拒绝云服务器）时，这一轮仍会用已经有的库导出页面，站点不会空掉。缓存大约七天不用会被 GitHub 清掉；`data` 分支是更持久的那一份。
+
+公开网址需要仓库是公开的。私有仓库的 Pages 通常只有自己能看，或者要付费计划。
+
 ## 定时刷新
 
 `npm start` 时进程里会排一个定时任务，默认每天 07:30（北京时间，`Asia/Shanghai`）。到点跑的就是 `npm run refresh` 那一套：SEC、BTOS、来源页面指纹、五家合计。
